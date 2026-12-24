@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#00313c">
+<title>Floward Brand Orders</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap">
+<style>
+:root{--teal:#00313c;--teal2:#0c4a57;--peach:#fad4bc;--peach-soft:#fdeee4;--page:#fbf7f4;--card:#fff;--line:#e8ddd5;--muted:#5a7178;--warn:#8a3d12;--warn-bg:#ffe6d1;--bad:#a3261d;
+--display:Marcellus,Georgia,serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--teal);font:16px/1.4 var(--body);-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
+button:focus-visible,input:focus-visible{outline:3px solid #d98a5f;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+/* sign in */
+.login{min-height:100vh;min-height:100dvh;background:var(--teal);color:var(--peach);display:grid;place-items:center;padding:24px}
+.login form{width:100%;max-width:340px;display:grid;gap:16px}
+.login img{width:230px;margin:0 auto 20px;display:block}
+.login label{display:grid;gap:6px;font-size:15px}
+.login input{height:52px;border-radius:10px;border:1px solid #4d7983;background:var(--teal2);color:#fff;padding:0 14px;font-size:17px;width:100%}
+.login .err{color:#ffc9b8;min-height:22px;margin:0}
+.btn{height:56px;border-radius:12px;width:100%;text-align:center;font-weight:650;font-size:18px;background:var(--teal);color:var(--peach)}
+.login .btn{background:var(--peach);color:var(--teal)}
+.btn:disabled{opacity:.55}
+/* header */
+header{background:var(--teal);color:var(--peach);position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top)}
+header .wrap{display:flex;align-items:center;gap:10px;height:62px}
+header img{width:44px;height:44px}
+header h1{font:400 21px/1.15 var(--display);margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header h1 small{display:block;font:13px/1.3 var(--body);color:#c9d8db}
+header button{height:44px;min-width:44px;padding:0 10px;border-radius:10px;text-align:center;font-size:15px}
+header button:active{background:var(--teal2)}
+main.wrap{padding-top:18px;padding-bottom:120px}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 16px;padding:2px 16px;scrollbar-width:none}
+.tabs button{flex:none;height:44px;padding:0 16px;border-radius:22px;background:#fff;border:1px solid var(--line);white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--teal);color:var(--peach);border-color:var(--teal)}
+.search{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 14px;margin-bottom:16px}
+.card{display:flex;width:100%;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;min-height:76px}
+.card:active{background:var(--peach-soft)}
+.card .grow{flex:1;min-width:0}
+.card b{font-size:17px;font-weight:650}
+.card .sub{color:var(--muted);font-size:14.5px;margin-top:3px}
+.num{font:400 32px/1 var(--display);min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+.tiles{display:grid;gap:12px}
+.tile{border-radius:16px;padding:22px 20px;background:var(--teal);color:var(--peach);display:flex;align-items:center;gap:16px;min-height:128px;width:100%}
+.tile.alt{background:var(--peach);color:var(--teal)}
+.tile:disabled{opacity:.5;cursor:default}
+.tile .grow{flex:1}
+.tile .t{font:400 23px/1.2 var(--display)}
+.tile .s{font-size:14.5px;margin-top:6px}
+.tile .num{font-size:52px}
+.thumbs{display:flex;flex:none}
+.thumbs img{width:50px;height:50px;border-radius:10px;object-fit:cover;background:var(--peach-soft);border:2px solid #fff}
+.thumbs img+img{margin-left:-22px}
+.busy{opacity:.72}
+.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:12px;background:var(--peach-soft);margin:5px 5px 0 0}
+.pill.w{background:var(--warn-bg);color:var(--warn)}
+.empty{text-align:center;color:var(--muted);padding:52px 16px}
+.empty h2{font:400 24px var(--display);color:var(--teal);margin:0 0 6px}
+/* order */
+.meta{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--muted);margin-bottom:14px}
+.sku{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:14px}
+.sku .top{display:flex;gap:14px;padding:14px;background:var(--peach-soft);align-items:center}
+.sku .top img{width:104px;height:104px;border-radius:12px;object-fit:cover;background:#fff;flex:none;display:block}
+.sku .top b{display:block;font-weight:650}
+.it{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line)}
+.it img{width:62px;height:62px;border-radius:10px;object-fit:cover;background:var(--peach-soft);flex:none;display:block}
+.it .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.it code{font:600 15px ui-monospace,Menlo,Consolas,monospace}
+.q{font:400 29px/1 var(--display);font-variant-numeric:tabular-nums}
+.bar{position:fixed;inset:auto 0 0;background:var(--page);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:4}
+.toast{position:fixed;left:16px;right:16px;bottom:104px;max-width:520px;margin:auto;background:var(--teal);color:#fff;padding:14px 18px;border-radius:12px;z-index:9;box-shadow:0 6px 24px #00313c40}
+.toast.bad{background:var(--bad)}
+.zoom{position:fixed;inset:0;background:#001a20e8;z-index:20;display:grid;place-items:center;padding:16px;width:100%}
+.zoom img{max-width:100%;max-height:92vh;border-radius:12px;background:#fff}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<button id="zoom" class="zoom" aria-label="Close picture" hidden><img alt=""></button>
+<script src="config.js"></script>
+<script>
+(function(){
+'use strict';
+var app=document.getElementById('app'),mem={};
+var S={token:get('bo_token'),user:JSON.parse(get('bo_user')||'null'),parts:[],date:'',city:'',slot:'',section:'',part:null,q:'',loaded:false,err:''};
+var SECTION={Brand:'Brand, cake & chocolate',Other:'Other products'},timer,beat,busy=false;
+function get(k){try{return localStorage.getItem(k)||mem[k]||''}catch(e){return mem[k]||''}}
+function set(k,v){mem[k]=v;try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
+var device=get('bo_device');if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);set('bo_device',device)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
+function plural(n,w){return n+' '+w+(n===1?'':'s')}
+function isFlorist(){return S.user&&S.user.role==='florist'}
+
+// text/plain body: Apps Script does not answer CORS preflight requests
+function api(action,data){
+  return fetch(window.API_URL,{method:'POST',body:JSON.stringify(Object.assign({action:action,token:S.token},data||{}))})
+    .then(function(r){return r.json()})
+    .catch(function(){return{ok:false,error:'No connection. Check the internet and try again.'}})
+    .then(function(r){if(r.auth){signOut();toast(r.error,true)}return r});
+}
+function toast(m,bad){var t=document.getElementById('toast');t.textContent=m;t.className='toast'+(bad?' bad':'');t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},bad?5000:2600)}
+function signOut(){if(S.part)api('release',{orderId:S.part.id,section:S.part.section});set('bo_token','');set('bo_user','');S.token='';S.user=null;S.part=null;S.parts=[];S.slot=S.section=S.date=S.city='';S.loaded=false;clearInterval(timer);clearInterval(beat);render()}
+
+function refresh(){
+  if(!S.token)return Promise.resolve();
+  return api('list').then(function(r){
+    if(!S.token)return;
+    if(!r.ok){S.err=r.error;if(!S.loaded)render();else toast(r.error,true);return}
+    S.parts=r.parts;S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
+    if(!S.part)render();
+  });
+}
+function start(){render();refresh();clearInterval(timer);timer=setInterval(function(){if(!document.hidden&&!S.part)refresh()},30000)}
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.token&&!S.part)refresh()});
+
+/* ---- data ---- */
+function pool(){return S.parts.filter(function(p){return!S.city||p.city===S.city})}
+function slotOf(p){return p.slot||'No slot'}
+function ids(l){return uniq(l.map(function(p){return p.id})).length}
+function inSlot(){return pool().filter(function(p){return p.date===S.date&&slotOf(p)===S.slot})}
+function dayName(d){if(d===S.today)return'Today';if(d===S.tomorrow)return'Tomorrow';return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
+function cats(l){return uniq([].concat.apply([],l.map(function(p){return p.items.map(function(i){return i.cat})}))).filter(function(c){return c!=='Other'}).sort()}
+
+/* ---- screens ---- */
+function render(){
+  var y=window.scrollY,a=document.activeElement,keep=a&&a.id==='q'?a.selectionStart:null;
+  if(!S.token||!S.user)return login();
+  app.innerHTML=S.part?order():(S.slot&&(S.section||isFlorist()))?orders():S.slot?sections():home();
+  if(keep!==null){var i=document.getElementById('q');if(i){i.focus();i.setSelectionRange(keep,keep)}}
+  window.scrollTo(0,render.key===key()?y:0);render.key=key();
+}
+function key(){return[S.slot,S.section,S.part&&S.part.id].join()}
+function head(t,sub,back){
+  return'<header><div class="wrap">'+(back?'<button data-a="back" aria-label="Back">&#8592; Back</button>':'<img src="icon-192.png" alt="Floward">')+
+  '<h1>'+esc(t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</h1>'+(back?'':'<button data-a="refresh">Refresh</button><button data-a="out">Sign out</button>')+'</div></header>'}
+function empty(h,p){return'<div class="empty"><h2>'+h+'</h2>'+p+'</div>'}
+function login(){
+  if(document.getElementById('lf'))return;
+  app.innerHTML='<div class="login"><form id="lf"><img src="logo.png" alt="Floward">'+
+  '<label>User<input id="u" autocomplete="username" autocapitalize="none" required></label>'+
+  '<label>Password<input id="p" type="password" autocomplete="current-password" required></label>'+
+  '<p class="err" role="alert"></p><button class="btn">Sign in</button></form></div>';
+}
+function home(){
+  var h=head(S.user.name,(isFlorist()?'Florist':'Inventory')+', '+S.user.city)+'<main class="wrap">';
+  if(!S.loaded)return h+(S.err?empty('Could not load orders',esc(S.err)):empty('Loading orders','One moment.'))+'</main>';
+  var cities=uniq(S.parts.map(function(p){return p.city})).sort();
+  if(S.user.city==='ALL'&&cities.length>1)h+='<div class="tabs">'+[''].concat(cities).map(function(c){return'<button data-a="city" data-v="'+esc(c)+'" aria-pressed="'+(c===S.city)+'">'+(esc(c)||'All cities')+'</button>'}).join('')+'</div>';
+  var l=pool();
+  if(!l.length)return h+empty('All done',isFlorist()?'New orders appear here as soon as inventory picks them.':'New orders appear here automatically.')+'</main>';
+  var days=uniq(l.map(function(p){return p.date})).sort();
+  if(days.indexOf(S.date)<0)S.date=days.indexOf(S.today)>=0?S.today:(days.filter(function(d){return d>S.today})[0]||days[0]);
+  h+='<input id="q" class="search" inputmode="numeric" placeholder="Search order number" aria-label="Search order number" value="'+esc(S.q)+'">';
+  if(S.q){var f=l.filter(function(p){return p.id.indexOf(S.q)>=0});return h+(f.length?f.slice(0,40).map(row).join(''):empty('No match','No waiting order has this number.'))+'</main>'}
+  h+='<div class="tabs">'+days.map(function(d){return'<button data-a="date" data-v="'+d+'" aria-pressed="'+(d===S.date)+'">'+dayName(d)+' ('+ids(l.filter(function(p){return p.date===d}))+')</button>'}).join('')+'</div>';
+  var g={};l.filter(function(p){return p.date===S.date}).forEach(function(p){var s=slotOf(p);(g[s]=g[s]||[]).push(p)});
+  function first(s){return g[s].map(function(p){return p.start||'99'}).sort()[0]}
+  h+=Object.keys(g).sort(function(a,b){return first(a)<first(b)?-1:first(a)>first(b)?1:a<b?-1:1}).map(function(s){
+    var b=g[s].filter(function(p){return p.section==='Brand'}).length,o=g[s].length-b;
+    return'<button class="card" data-a="slot" data-v="'+esc(s)+'"><div class="grow"><b>'+esc(s)+'</b><div class="sub">'+(isFlorist()?'Ready to prepare':'Brand '+b+', other '+o)+'</div></div><div class="num">'+ids(g[s])+'</div></button>'}).join('');
+  return h+'</main>';
+}
+function sections(){
+  var l=inSlot(),h=head(S.slot,dayName(S.date)+', '+plural(ids(l),'order'),1)+'<main class="wrap"><div class="tiles">';
+  ['Brand','Other'].forEach(function(s){
+    var p=l.filter(function(x){return x.section===s}),sub=s==='Brand'?(cats(p).map(function(c){return c+' '+p.filter(function(x){return cats([x]).indexOf(c)>=0}).length}).join(', ')||'Nothing waiting'):(p.length?'Flowers, vases, balloons, packaging':'Nothing waiting');
+    h+='<button class="tile'+(s==='Other'?' alt':'')+'" data-a="section" data-v="'+s+'"'+(p.length?'':' disabled')+'><div class="grow"><div class="t">'+esc(SECTION[s])+'</div><div class="s">'+esc(sub)+'</div></div><div class="num">'+p.length+'</div></button>'});
+  return h+'</div></main>';
+}
+function row(p){
+  var im=uniq(p.items.map(function(i){return i.skuImg||i.img}).filter(Boolean)).slice(0,3),taken=p.openedBy&&!p.mine;
+  return'<button class="card'+(taken?' busy':'')+'" data-a="open" data-v="'+esc(p.id)+'" data-s="'+p.section+'"><div class="thumbs">'+im.map(function(u){return pic(u)}).join('')+'</div><div class="grow"><b>'+esc(p.id)+'</b><div class="sub">'+
+  (S.q?esc(dayName(p.date)+', '+slotOf(p)+', '+SECTION[p.section]):plural(p.items.length,'item'))+'</div>'+cats([p]).map(function(c){return'<span class="pill">'+c+'</span>'}).join('')+
+  (taken?'<span class="pill w">'+esc(p.openedBy)+' is preparing it</span>':'')+(p.status==='Ordered'?'<span class="pill w">Address received</span>':'')+(p.partial?'<span class="pill w">New items added</span>':'')+'</div></button>'}
+function orders(){
+  var l=inSlot().filter(function(p){return isFlorist()||p.section===S.section});
+  return head(isFlorist()?S.slot:SECTION[S.section],(isFlorist()?dayName(S.date):S.slot)+', '+plural(l.length,'order'),1)+'<main class="wrap">'+(l.length?l.map(row).join(''):empty('Slot complete','No orders are waiting here.'))+'</main>';
+}
+function pic(u,z,f){return'<img loading="lazy" src="'+esc(u)+'" alt=""'+(z?' data-z="1"':'')+(f?' data-f="'+esc(f)+'"':'')+'>'}
+function order(){
+  var p=S.part,g={},k=[];
+  p.items.forEach(function(i){if(!g[i.sku]){g[i.sku]=[];k.push(i.sku)}g[i.sku].push(i)});
+  return head('Order '+p.id,SECTION[p.section],1)+'<main class="wrap"><div class="meta"><span>'+esc(dayName(p.date))+'</span><span>'+esc(slotOf(p))+'</span><span>'+esc(p.city)+'</span>'+(isFlorist()&&p.pickedBy?'<span>Picked by '+esc(p.pickedBy)+'</span>':'')+'</div>'+
+  k.map(function(s){var a=g[s];return'<section class="sku"><div class="top">'+pic(a[0].skuImg,1)+'<div><b>'+esc(a[0].skuName)+'</b><span>'+esc(s)+'</span></div></div>'+
+    a.map(function(i){return'<div class="it">'+pic(i.img||i.skuImg,1,i.skuImg)+'<div class="grow"><code>'+esc(i.barcode)+'</code><div>'+esc(i.name)+'</div>'+(i.cat!=='Other'?'<span class="pill">'+i.cat+'</span>':'')+(i.note?'<span class="pill w">'+esc(i.note)+'</span>':'')+'</div><div class="q">&times;'+i.qty+'</div></div>'}).join('')+'</section>'}).join('')+
+  '</main><div class="bar"><div class="wrap"><button class="btn" data-a="done"'+(busy?' disabled':'')+'>'+(busy?'Saving':isFlorist()?'Mark as prepared':'Mark as picked')+'</button></div></div>';
+}
+
+/* ---- actions ---- */
+function closeOrder(){clearInterval(beat);S.part=null;busy=false;render();refresh()}
+function back(){
+  if(S.part){var p=S.part;S.parts.forEach(function(x){if(x.id===p.id&&x.section===p.section){x.openedBy='';x.mine=false}});clearInterval(beat);S.part=null;render();api('release',{orderId:p.id,section:p.section}).then(refresh)}
+  else if(S.section)S.section='',render();
+  else if(S.slot)S.slot='',render();
+}
+function openOrder(id,section){
+  if(busy)return;busy=true;toast('Opening order '+id);
+  api('open',{orderId:id,section:section}).then(function(r){
+    busy=false;
+    if(!r.ok){toast(r.error,true);return refresh()}
+    document.getElementById('toast').hidden=true;S.part=r.part;history.pushState(1,'');render();
+    clearInterval(beat);beat=setInterval(function(){api('open',{orderId:id,section:section}).then(function(x){if((x.gone||x.busy)&&S.part&&S.part.id===id&&!busy){toast(x.error,true);closeOrder()}})},180000);
+  });
+}
+function done(){
+  if(busy)return;busy=true;render();var p=S.part;
+  api('done',{orderId:p.id,section:p.section,sig:p.sig}).then(function(r){
+    busy=false;
+    if(r.ok){S.parts=S.parts.filter(function(x){return!(x.id===p.id&&x.section===p.section)});toast('Order '+p.id+(isFlorist()?' prepared':' picked'));return closeOrder()}
+    toast(r.error,true);
+    if(r.changed){S.part=r.part;render()}else if(r.gone||r.busy)closeOrder();else if(S.part)render();
+  });
+}
+window.addEventListener('popstate',function(){if(S.part&&busy)history.pushState(1,'');else if(S.part||S.section||S.slot)back()});
+document.addEventListener('click',function(e){
+  if(e.target.closest('#zoom')){document.getElementById('zoom').hidden=true;return}
+  if(e.target.dataset.z){var z=document.getElementById('zoom');z.firstChild.src=e.target.src;z.hidden=false;return}
+  var b=e.target.closest('[data-a]');if(!b)return;var v=b.dataset.v;
+  switch(b.dataset.a){
+    case'back':if(!busy)history.back();break;
+    case'refresh':refresh().then(function(){if(!S.err)toast('Updated')});break;
+    case'out':signOut();break;
+    case'city':S.city=v;S.date='';render();break;
+    case'date':S.date=v;render();break;
+    case'slot':S.slot=v;history.pushState(1,'');render();break;
+    case'section':S.section=v;history.pushState(1,'');render();break;
+    case'open':openOrder(v,b.dataset.s);break;
+    case'done':done();break;
+  }
+});
+document.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value.trim();render()}});
+document.addEventListener('error',function(e){var i=e.target;if(i.tagName!=='IMG')return;if(i.dataset.f&&i.src!==i.dataset.f){i.src=i.dataset.f;delete i.dataset.f}else i.style.visibility='hidden'},true);
+document.addEventListener('submit',function(e){
+  if(e.target.id!=='lf')return;e.preventDefault();
+  var b=e.target.querySelector('button'),er=e.target.querySelector('.err');b.disabled=true;er.textContent='';
+  api('login',{user:document.getElementById('u').value,password:document.getElementById('p').value,device:device}).then(function(r){
+    b.disabled=false;if(!r.ok){er.textContent=r.error;return}
+    S.token=r.token;S.user=r.user;set('bo_token',r.token);set('bo_user',JSON.stringify(r.user));start();
+  });
+});
+S.token&&S.user?start():render();
+})();
+</script>
+</body>
+</html>

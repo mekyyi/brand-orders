@@ -112,12 +112,18 @@ function api(action,data){
 function toast(m,bad){var t=document.getElementById('toast');t.textContent=m;t.className='toast'+(bad?' bad':'');t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},bad?5000:2600)}
 function signOut(){if(S.part)api('release',{orderId:S.part.id,section:S.part.section});set('bo_token','');set('bo_user','');S.token='';S.user=null;S.part=null;S.parts=[];S.slot=S.section=S.date=S.city='';S.loaded=false;clearInterval(timer);clearInterval(beat);render()}
 
+// Today's deliveries only. After midnight, a slot such as 11:00pm - 1:00am stays until it ends.
+function dueToday(p,r){
+  if(p.date===r.today)return true;
+  var y=new Date(Date.parse(r.today+'T00:00:00Z')-864e5).toISOString().slice(0,10),m=/(\d+):(\d+)\s*am\)?\s*$/i.exec(p.slot||'');
+  return p.date===y&&p.start>='18:00'&&!!m&&r.at.slice(11,16)<('0'+m[1]%12).slice(-2)+':'+m[2];
+}
 function refresh(){
   if(!S.token)return Promise.resolve();
   return api('list').then(function(r){
     if(!S.token)return;
     if(!r.ok){S.err=r.error;if(!S.loaded)render();else toast(r.error,true);return}
-    S.parts=r.parts;S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
+    S.parts=r.parts.filter(function(p){return dueToday(p,r)});S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
     if(!S.part)render();
   });
 }

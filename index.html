@@ -87,7 +87,13 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 .card.chg{background:var(--peach);border-color:var(--peach);margin-bottom:16px}
 .card.chg .sub{color:var(--teal)}
 .mv{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
-.mvh{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.mvh{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px;width:100%;min-height:44px}
+.mvh .see{flex-basis:100%;color:var(--teal2);text-decoration:underline;text-underline-offset:3px;font-size:15px}
+.arr{display:grid;gap:12px;margin-bottom:14px}
+.arr figure{margin:0}
+.arr img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:var(--peach-soft)}
+.arr figcaption{margin-top:7px;font-weight:650}
+.arr small{display:block;font-weight:400;color:var(--muted);font-size:14px}
 .mvh b{font-size:19px;flex:1}
 .mvh .pill{margin:0}
 .ft{display:flex;align-items:stretch;gap:8px;margin-bottom:14px}
@@ -123,7 +129,7 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 (function(){
 'use strict';
 var app=document.getElementById('app'),mem={};
-var S={token:get('bo_token'),user:JSON.parse(get('bo_user')||'null'),parts:[],date:'',city:'',slot:'',section:'',part:null,q:'',moves:[],showMoves:false,canDev:false,dev:false,canCancel:false,ask:false,loaded:false,err:''};
+var S={token:get('bo_token'),user:JSON.parse(get('bo_user')||'null'),parts:[],date:'',city:'',slot:'',section:'',part:null,q:'',moves:[],showMoves:false,openMove:'',canDev:false,dev:false,canCancel:false,ask:false,loaded:false,err:''};
 var SECTION={Brand:'Brand, cake & chocolate',Other:'Flower arrangements'},timer,beat,busy=false;
 function get(k){try{return localStorage.getItem(k)||mem[k]||''}catch(e){return mem[k]||''}}
 function set(k,v){mem[k]=v;try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
@@ -215,7 +221,9 @@ function myMoves(){return S.moves.filter(function(m){return!S.city||m.city===S.c
 function moveList(){
   var l=myMoves();
   return head('Slot changes',plural(l.length,'order')+' to move',1)+'<main class="wrap">'+(l.length?l.map(function(m){
-    return'<section class="mv"><div class="mvh"><b>'+esc(m.id)+'</b><span class="pill'+(m.state==='Not picked yet'?'':' w')+'">'+esc(m.state)+'</span>'+(S.user.city==='ALL'?'<span class="pill">'+esc(m.city)+'</span>':'')+'</div>'+
+    var on=S.openMove===m.id,k=m.skus||[];
+    return'<section class="mv"><button class="mvh" data-a="mvopen" data-v="'+esc(m.id)+'" aria-expanded="'+on+'"><b>'+esc(m.id)+'</b><span class="pill'+(m.state==='Not picked yet'?'':' w')+'">'+esc(m.state)+'</span>'+(S.user.city==='ALL'?'<span class="pill">'+esc(m.city)+'</span>':'')+(k.length?'<span class="see">'+(on?'Hide pictures':'See pictures')+'</span>':'')+'</button>'+
+    (on?'<div class="arr">'+k.map(function(x){return'<figure>'+(x.img?pic(x.img,1):'')+'<figcaption>'+esc(x.name)+'<small>'+esc(x.sku)+'</small></figcaption></figure>'}).join('')+'</div>':'')+
     '<div class="ft"><div class="old"><small>From</small><b>'+esc(dayName(m.fromDate))+'</b><span>'+esc(m.fromSlot||'No slot')+'</span></div><div class="ar" aria-hidden="true">&#8594;</div><div class="new"><small>To</small><b>'+esc(dayName(m.toDate))+'</b><span>'+esc(m.toSlot||'No slot')+'</span></div></div>'+
     '<button class="btn" data-a="moved" data-v="'+esc(m.id)+'"'+(m.saving?' disabled':'')+'>'+(m.saving?'Saving':'Done, order moved')+'</button></section>'}).join(''):empty('All moved','No slot changes are waiting.'))+'</main>';
 }
@@ -315,6 +323,7 @@ document.addEventListener('click',function(e){
     case'date':S.date=v;render();break;
     case'moves':S.showMoves=true;history.pushState(1,'');render();break;
     case'moved':confirmMove(v);break;
+    case'mvopen':S.openMove=S.openMove===v?'':v;render();break;
     case'slot':S.slot=v;history.pushState(1,'');render();break;
     case'open':openOrder(v,b.dataset.s);break;
     case'devon':S.dev=true;render();var c=document.getElementById('dc');c.focus();c.scrollIntoView({block:'center'});break;

@@ -65,6 +65,17 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 .pill.w{background:var(--warn-bg);color:var(--warn)}
 .empty{text-align:center;color:var(--muted);padding:52px 16px}
 .empty h2{font:400 24px var(--display);color:var(--teal);margin:0 0 6px}
+/* deviation */
+.dev{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.dev h2{font:400 21px var(--display);margin:0 0 10px}
+.dl{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);margin-bottom:6px}
+.dl code{flex:1;min-width:0;overflow-wrap:anywhere;font:600 16px ui-monospace,Menlo,Consolas,monospace}
+.dl button{height:44px;padding:0 10px;color:var(--bad)}
+.btn.ghost{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+#df{display:flex;flex-wrap:wrap;gap:12px}
+#df label{display:grid;gap:5px;flex:1 1 170px;min-width:0;font-size:15px}
+#df .dq{flex:0 1 110px}
+#df input{height:52px;width:100%;border:1px solid #b9aaa0;border-radius:10px;padding:0 12px;font-size:18px;background:#fff}
 /* slot changes */
 .card.chg{background:var(--peach);border-color:var(--peach);margin-bottom:16px}
 .card.chg .sub{color:var(--teal)}
@@ -105,7 +116,7 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 (function(){
 'use strict';
 var app=document.getElementById('app'),mem={};
-var S={token:get('bo_token'),user:JSON.parse(get('bo_user')||'null'),parts:[],date:'',city:'',slot:'',section:'',part:null,q:'',moves:[],showMoves:false,loaded:false,err:''};
+var S={token:get('bo_token'),user:JSON.parse(get('bo_user')||'null'),parts:[],date:'',city:'',slot:'',section:'',part:null,q:'',moves:[],showMoves:false,canDev:false,dev:false,loaded:false,err:''};
 var SECTION={Brand:'Brand, cake & chocolate',Other:'Flower arrangements'},timer,beat,busy=false;
 function get(k){try{return localStorage.getItem(k)||mem[k]||''}catch(e){return mem[k]||''}}
 function set(k,v){mem[k]=v;try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
@@ -136,7 +147,7 @@ function refresh(){
   return api('list').then(function(r){
     if(!S.token)return;
     if(!r.ok){S.err=r.error;if(!S.loaded)render();else toast(r.error,true);return}
-    S.parts=r.parts.filter(function(p){return p.section==='Other'&&dueToday(p,r)});S.moves=r.moves||[];S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
+    S.parts=r.parts.filter(function(p){return p.section==='Other'&&dueToday(p,r)});S.moves=r.moves||[];S.canDev=!!r.deviations;S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
     if(!S.part)render();
   });
 }
@@ -223,10 +234,25 @@ function order(){
   return head('Order '+p.id,SECTION[p.section],1)+'<main class="wrap"><div class="meta"><span>'+esc(dayName(p.date))+'</span><span>'+esc(slotOf(p))+'</span><span>'+esc(p.city)+'</span>'+(isFlorist()&&p.pickedBy?'<span>Picked by '+esc(p.pickedBy)+'</span>':'')+'</div>'+
   k.map(function(s){var a=g[s];return'<section class="sku"><div class="top">'+pic(a[0].skuImg,1)+'<div><b>'+esc(a[0].skuName)+'</b><span>'+esc(s)+'</span></div></div>'+
     a.map(function(i){return'<div class="it">'+pic(i.img||i.skuImg,1,i.skuImg)+'<div class="grow"><code>'+esc(i.barcode)+'</code><div>'+esc(i.name)+'</div>'+(i.cat!=='Other'?'<span class="pill">'+i.cat+'</span>':'')+(i.note?'<span class="pill w">'+esc(i.note)+'</span>':'')+'</div><div class="q">&times;'+i.qty+'</div></div>'}).join('')+'</section>'}).join('')+
-  '</main><div class="bar"><div class="wrap"><button class="btn" data-a="done"'+(busy?' disabled':'')+'>'+(busy?'Saving':isFlorist()?'Mark as prepared':'Mark as picked')+'</button></div></div>';
+  devBox(p)+'</main><div class="bar"><div class="wrap"><button class="btn" data-a="done"'+(busy?' disabled':'')+'>'+(busy?'Saving':isFlorist()?'Mark as prepared':'Mark as picked')+'</button></div></div>';
 }
 
+function devBox(p){
+  var d=p.devs||[];if(!S.canDev&&!d.length)return'';
+  return'<section class="dev"><h2>Deviation</h2>'+d.map(function(x){return'<div class="dl"><code>'+esc(x.code)+'</code><span class="q">&times;'+x.qty+'</span>'+(S.canDev?'<button data-a="devdel" data-v="'+esc(x.code)+'" data-s="'+x.qty+'"'+(busy?' disabled':'')+'>Remove</button>':'')+'</div>'}).join('')+
+    (!S.canDev?'':S.dev?'<form id="df"><label>Item code<input id="dc" autocapitalize="none" autocomplete="off" maxlength="60" required></label><label class="dq">Quantity<input id="dn" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1" required></label><button class="btn"'+(busy?' disabled':'')+'>'+(busy?'Saving':'Save deviation')+'</button><button type="button" class="btn ghost" data-a="devoff">Cancel</button></form>':
+    '<button class="btn ghost" data-a="devon">Add deviation</button>')+'</section>'}
+
 /* ---- actions ---- */
+function saveDev(code,qty,remove){
+  if(busy||!S.part)return;busy=true;var p=S.part;render();
+  api('deviation',{orderId:p.id,section:p.section,code:code,qty:qty,remove:!!remove}).then(function(r){
+    busy=false;
+    if(r.ok){S.part=r.part;S.dev=false;toast(remove?'Deviation removed':'Deviation saved');return render()}
+    toast(r.error,true);if(r.gone||r.busy)return closeOrder();
+    if(S.part){render();var c=document.getElementById('dc');if(c&&!remove){c.value=code;document.getElementById('dn').value=qty}}
+  });
+}
 function closeOrder(){clearInterval(beat);S.part=null;busy=false;render();refresh()}
 function back(){
   if(S.part){var p=S.part;S.parts.forEach(function(x){if(x.id===p.id&&x.section===p.section){x.openedBy='';x.mine=false}});clearInterval(beat);S.part=null;render();api('release',{orderId:p.id,section:p.section}).then(refresh)}
@@ -239,7 +265,7 @@ function openOrder(id,section){
   api('open',{orderId:id,section:section}).then(function(r){
     busy=false;
     if(!r.ok){toast(r.error,true);return refresh()}
-    document.getElementById('toast').hidden=true;S.part=r.part;history.pushState(1,'');render();
+    document.getElementById('toast').hidden=true;S.dev=false;S.part=r.part;history.pushState(1,'');render();
     clearInterval(beat);beat=setInterval(function(){api('open',{orderId:id,section:section}).then(function(x){if((x.gone||x.busy)&&S.part&&S.part.id===id&&!busy){toast(x.error,true);closeOrder()}})},180000);
   });
 }
@@ -267,12 +293,16 @@ document.addEventListener('click',function(e){
     case'moved':confirmMove(v);break;
     case'slot':S.slot=v;history.pushState(1,'');render();break;
     case'open':openOrder(v,b.dataset.s);break;
-    case'done':done();break;
+    case'devon':S.dev=true;render();var c=document.getElementById('dc');c.focus();c.scrollIntoView({block:'center'});break;
+    case'devoff':S.dev=false;render();break;
+    case'devdel':saveDev(v,Number(b.dataset.s),true);break;
+    case'done':if(S.dev&&document.getElementById('dc').value.trim()){toast('Save or cancel the deviation first.',true);break}done();break;
   }
 });
 document.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value.trim();render()}});
 document.addEventListener('error',function(e){var i=e.target;if(i.tagName!=='IMG')return;if(i.dataset.f&&i.src!==i.dataset.f){i.src=i.dataset.f;delete i.dataset.f}else i.style.visibility='hidden'},true);
 document.addEventListener('submit',function(e){
+  if(e.target.id==='df'){e.preventDefault();return saveDev(document.getElementById('dc').value.trim(),Number(document.getElementById('dn').value))}
   if(e.target.id!=='lf')return;e.preventDefault();
   var b=e.target.querySelector('button'),er=e.target.querySelector('.err');b.disabled=true;er.textContent='';
   api('login',{user:document.getElementById('u').value,password:document.getElementById('p').value,device:device}).then(function(r){

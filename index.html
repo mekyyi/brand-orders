@@ -42,7 +42,6 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 .tabs{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 16px;padding:2px 16px;scrollbar-width:none}
 .tabs button{flex:none;height:44px;padding:0 16px;border-radius:22px;background:#fff;border:1px solid var(--line);white-space:nowrap}
 .tabs button[aria-pressed=true]{background:var(--teal);color:var(--peach);border-color:var(--teal)}
-.search{width:100%;height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 14px;margin-bottom:16px}
 .card{display:flex;width:100%;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;min-height:76px}
 .card:active{background:var(--peach-soft)}
 .card .grow{flex:1;min-width:0}
@@ -129,7 +128,7 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 (function(){
 'use strict';
 var app=document.getElementById('app'),mem={};
-var S={token:get('bo_token'),user:JSON.parse(get('bo_user')||'null'),parts:[],date:'',city:'',slot:'',section:'',part:null,q:'',moves:[],showMoves:false,openMove:'',canDev:false,dev:false,canCancel:false,ask:false,loaded:false,err:''};
+var S={token:get('bo_token'),user:JSON.parse(get('bo_user')||'null'),parts:[],date:'',city:'',slot:'',section:'',part:null,moves:[],showMoves:false,openMove:'',canDev:false,dev:false,canCancel:false,ask:false,loaded:false,err:''};
 var SECTION={Brand:'Brand, cake & chocolate',Other:'Flower arrangements'},timer,beat,busy=false;
 function get(k){try{return localStorage.getItem(k)||mem[k]||''}catch(e){return mem[k]||''}}
 function set(k,v){mem[k]=v;try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
@@ -179,10 +178,9 @@ function cats(l){return uniq([].concat.apply([],l.map(function(p){return p.items
 
 /* ---- screens ---- */
 function render(){
-  var y=window.scrollY,a=document.activeElement,keep=a&&a.id==='q'?a.selectionStart:null;
+  var y=window.scrollY;
   if(!S.token||!S.user)return login();
   app.innerHTML=S.part?order():S.showMoves?moveList():S.slot?orders():home();
-  if(keep!==null){var i=document.getElementById('q');if(i){i.focus();i.setSelectionRange(keep,keep)}}
   window.scrollTo(0,render.key===key()?y:0);render.key=key();
 }
 function key(){return[S.showMoves,S.slot,S.section,S.part&&S.part.id].join()}
@@ -203,11 +201,9 @@ function home(){
   var cities=uniq(S.parts.map(function(p){return p.city})).sort();
   if(S.user.city==='ALL'&&cities.length>1)h+='<div class="tabs">'+[''].concat(cities).map(function(c){return'<button data-a="city" data-v="'+esc(c)+'" aria-pressed="'+(c===S.city)+'">'+(esc(c)||'All cities')+'</button>'}).join('')+'</div>';
   var mv=myMoves().length;
-  if(mv)h+='<button class="card chg" data-a="moves"><div class="grow"><b>Slot changes</b><div class="sub">Orders to move to a new slot or day</div></div><div class="num">'+mv+'</div></button>';
+  if(!isFlorist())h+='<button class="card chg" data-a="moves"><div class="grow"><b>Slot changes</b><div class="sub">'+(mv?'Orders to move to a new slot or day':'Nothing to move now')+'</div></div><div class="num">'+mv+'</div></button>';
   var l=pool();
   var days=[S.today,S.tomorrow];if(days.indexOf(S.date)<0)S.date=S.today;
-  h+='<input id="q" class="search" inputmode="numeric" placeholder="Search order number" aria-label="Search order number" value="'+esc(S.q)+'">';
-  if(S.q){var f=l.filter(function(p){return p.id.indexOf(S.q)>=0});return h+(f.length?f.slice(0,40).map(row).join(''):empty('No match','No waiting order has this number.'))+'</main>'}
   h+='<div class="tabs">'+days.map(function(d){return'<button data-a="date" data-v="'+d+'" aria-pressed="'+(d===S.date)+'">'+dayName(d)+' ('+ids(l.filter(function(p){return tabOf(p)===d}))+')</button>'}).join('')+'</div>';
   var g={},t=l.filter(function(p){return tabOf(p)===S.date});
   if(!t.length)return h+empty('No orders '+dayName(S.date).toLowerCase(),isFlorist()?'New orders appear here as soon as inventory picks them.':'New orders with flowers appear here automatically.')+'</main>';
@@ -222,8 +218,8 @@ function moveList(){
   var l=myMoves();
   return head('Slot changes',plural(l.length,'order')+' to move',1)+'<main class="wrap">'+(l.length?l.map(function(m){
     var on=S.openMove===m.id,k=m.skus||[];
-    return'<section class="mv"><button class="mvh" data-a="mvopen" data-v="'+esc(m.id)+'" aria-expanded="'+on+'"><b>'+esc(m.id)+'</b><span class="pill'+(m.state==='Not picked yet'?'':' w')+'">'+esc(m.state)+'</span>'+(S.user.city==='ALL'?'<span class="pill">'+esc(m.city)+'</span>':'')+(k.length?'<span class="see">'+(on?'Hide pictures':'See pictures')+'</span>':'')+'</button>'+
-    (on?'<div class="arr">'+k.map(function(x){return'<figure>'+(x.img?pic(x.img,1):'')+'<figcaption>'+esc(x.name)+'<small>'+esc(x.sku)+'</small></figcaption></figure>'}).join('')+'</div>':'')+
+    return'<section class="mv"><button class="mvh" data-a="mvopen" data-v="'+esc(m.id)+'" aria-expanded="'+on+'"><b>'+esc(m.id)+'</b><span class="pill'+(m.state==='Not picked yet'?'':' w')+'">'+esc(m.state)+'</span>'+(S.user.city==='ALL'?'<span class="pill">'+esc(m.city)+'</span>':'')+(k.length?'<span class="see">'+(on?'Hide products':'See products')+'</span>':'')+'</button>'+
+    (on?'<div class="arr">'+k.map(function(x){return'<figure>'+(x.img?pic(x.img,1):'')+'<figcaption>'+esc(x.name)+'<small>'+esc(x.sku)+'</small></figcaption></figure>'+(x.items||[]).map(function(i){return'<div class="it">'+pic(i.img||x.img,1,x.img)+'<div class="grow"><code>'+esc(i.barcode)+'</code><div>'+esc(i.name)+'</div></div><div class="q">&times;'+i.qty+'</div></div>'}).join('')}).join('')+'</div>':'')+
     '<div class="ft"><div class="old"><small>From</small><b>'+esc(dayName(m.fromDate))+'</b><span>'+esc(m.fromSlot||'No slot')+'</span></div><div class="ar" aria-hidden="true">&#8594;</div><div class="new"><small>To</small><b>'+esc(dayName(m.toDate))+'</b><span>'+esc(m.toSlot||'No slot')+'</span></div></div>'+
     '<button class="btn" data-a="moved" data-v="'+esc(m.id)+'"'+(m.saving?' disabled':'')+'>'+(m.saving?'Saving':'Done, order moved')+'</button></section>'}).join(''):empty('All moved','No slot changes are waiting.'))+'</main>';
 }
@@ -240,7 +236,7 @@ function pendingPill(p){return p.pending?'<span class="pill w">Inventory still p
 function row(p){
   var im=uniq(p.items.map(function(i){return i.skuImg||i.img}).filter(Boolean)).slice(0,3),taken=p.openedBy&&!p.mine;
   return'<button class="card'+(taken?' busy':'')+'" data-a="open" data-v="'+esc(p.id)+'" data-s="'+p.section+'"><div class="thumbs">'+im.map(function(u){return pic(u)}).join('')+'</div><div class="grow"><b>'+esc(p.id)+'</b><div class="sub">'+
-  (S.q?esc(dayName(p.date)+', '+slotOf(p)+', '+SECTION[p.section]):(p.date!==S.date?esc(dayName(p.date))+', ':'')+plural(p.items.length,'item'))+'</div>'+cats([p]).map(function(c){return'<span class="pill">'+c+'</span>'}).join('')+
+  (p.date!==S.date?esc(dayName(p.date))+', ':'')+plural(p.items.length,'item')+'</div>'+cats([p]).map(function(c){return'<span class="pill">'+c+'</span>'}).join('')+
   (taken?'<span class="pill w">'+esc(p.openedBy)+' is preparing it</span>':'')+statusPill(p)+pendingPill(p)+(p.partial?'<span class="pill w">New items added</span>':'')+'</div></button>'}
 function orders(){
   var l=inSlot().slice();
@@ -335,7 +331,6 @@ document.addEventListener('click',function(e){
     case'done':if(S.dev&&document.getElementById('dc').value.trim()){toast('Save or cancel the deviation first.',true);break}done();break;
   }
 });
-document.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value.trim();render()}});
 document.addEventListener('error',function(e){var i=e.target;if(i.tagName!=='IMG')return;if(i.dataset.f&&i.src!==i.dataset.f){i.src=i.dataset.f;delete i.dataset.f}else i.style.visibility='hidden'},true);
 document.addEventListener('submit',function(e){
   if(e.target.id==='df'){e.preventDefault();return saveDev(document.getElementById('dc').value.trim(),Number(document.getElementById('dn').value))}

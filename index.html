@@ -66,6 +66,9 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 .empty{text-align:center;color:var(--muted);padding:52px 16px}
 .empty h2{font:400 24px var(--display);color:var(--teal);margin:0 0 6px}
 /* admin */
+.find{display:flex;gap:10px;margin-bottom:14px}
+.find input{flex:1;min-width:0;height:52px;border:1px solid #cbbdb3;border-radius:12px;background:#fff;padding:0 14px;font-size:18px}
+.find .btn{width:auto;flex:none;height:52px;padding:0 20px;font-size:17px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:14px}
 .filters label{display:grid;gap:5px;font-size:14.5px;color:var(--muted);min-width:0}
 .filters input,.filters select{height:48px;width:100%;min-width:0;border:1px solid #cbbdb3;border-radius:10px;background:#fff;color:var(--teal);padding:0 10px;font:inherit;font-size:16px}
@@ -173,7 +176,7 @@ function api(action,data){
     .then(function(r){if(r.auth){signOut();toast(r.error,true)}return r});
 }
 function toast(m,bad){var t=document.getElementById('toast');t.textContent=m;t.className='toast'+(bad?' bad':'');t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},bad?5000:2600)}
-function signOut(){if(S.part)api('release',{orderId:S.part.id,section:S.part.section});set('bo_token','');set('bo_user','');S.token='';S.user=null;A.order=null;A.list=[];A.loaded=false;A.date=A.city=A.person=A.state='';S.part=null;S.parts=S.moves=[];S.showMoves=false;S.slot=S.section=S.date=S.city='';S.loaded=false;clearInterval(timer);clearInterval(beat);render()}
+function signOut(){if(S.part)api('release',{orderId:S.part.id,section:S.part.section});set('bo_token','');set('bo_user','');S.token='';S.user=null;A.order=null;A.list=[];A.loaded=false;A.date=A.city=A.person=A.state=A.q='';S.part=null;S.parts=S.moves=[];S.showMoves=false;S.slot=S.section=S.date=S.city='';S.loaded=false;clearInterval(timer);clearInterval(beat);render()}
 
 // Today's and tomorrow's deliveries only. After midnight, a slot such as 11:00pm - 1:00am stays until it ends.
 function dueToday(p,r){
@@ -292,7 +295,7 @@ function cancelBox(p){
     '<button class="btn ghost redtxt" data-a="cxask">Cancel '+w+'</button>'}
 
 /* ---- admin ---- */
-var A={date:'',city:'',person:'',by:'due',state:'',list:[],people:[],loaded:false,order:null};
+var A={q:'',finding:false,date:'',city:'',person:'',by:'due',state:'',list:[],people:[],loaded:false,order:null};
 var STATE={done:'Done',pick:'Pending pick',pack:'Pending pack',canceled:'Canceled',skipped:'Left without picking'};
 function adminRefresh(){
   var want=A.date;
@@ -317,7 +320,7 @@ function adminHome(){
   if(!A.loaded)return h+(S.err?empty('Could not load the dashboard',esc(S.err)):empty('Loading the dashboard','One moment.'))+'</main>';
   var cities=uniq(A.list.map(function(o){return o.city}).concat(A.people.map(function(p){return p.city}),A.city||[])).filter(function(c){return c&&c!=='ALL'}).sort(),
     names=uniq(A.people.filter(function(p){return!A.city||p.city===A.city||p.city==='ALL'}).map(function(p){return p.name}).concat(A.list.filter(function(o){return!A.city||o.city===A.city}).reduce(function(a,o){return a.concat(o.pickers,o.preppers)},[]),A.person||[])).sort(function(a,b){return a.localeCompare(b)});
-  h+='<div class="filters"><label>Date<input type="date" id="ad" value="'+A.date+'"></label>'+
+  h+='<form id="af" class="find" role="search"><input id="aq" inputmode="numeric" autocomplete="off" enterkeyhint="search" maxlength="20" placeholder="Order number" aria-label="Order number" value="'+esc(A.q)+'"><button class="btn"'+(A.finding?' disabled':'')+'>'+(A.finding?'Searching':'Search')+'</button></form><div class="filters"><label>Date<input type="date" id="ad" value="'+A.date+'"></label>'+
     (S.user.city==='ALL'?'<label>City<select id="ac">'+opt('','All cities',A.city)+cities.map(function(c){return opt(c,c,A.city)}).join('')+'</select></label>':'')+
     '<label>Person<select id="ap">'+opt('','Everyone',A.person)+names.map(function(n){return opt(n,n,A.person)}).join('')+'</select></label></div>'+
     '<div class="tabs">'+[['due','By delivery date'],['work','By work date']].map(function(x){return'<button data-a="aby" data-v="'+x[0]+'" aria-pressed="'+(A.by===x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
@@ -350,6 +353,16 @@ function adminOrder(){
     (o.moved?f('Slot changed',(o.moved.fromDate?dayName(o.moved.fromDate)+', ':'')+o.moved.fromSlot+' to '+dayName(o.date)+', '+o.slot)+f('Moved by',full(o.moved.by,o.moved.at)):'')+
     f('Deviation',o.devs.map(function(d){return d.code+' x '+d.qty}).join('; '))+'</dl>'+
     (o.skus?o.skus.map(function(x){return'<section class="sku"><div class="big">'+(x.img?pic(x.img,1):'')+'</div><div class="nm"><b>'+esc(x.name)+'</b><span>'+esc(x.sku)+'</span></div>'+x.items.map(function(i){return'<div class="it">'+pic(i.img||x.img,1,x.img)+'<div class="grow"><code>'+esc(i.barcode)+'</code><div>'+esc(i.name)+'</div></div><div class="q">&times;'+i.qty+'</div></div>'}).join('')+'</section>'}).join(''):empty('Loading products','One moment.'))+'</main>';
+}
+function findOrder(v){
+  var id=v.replace(/\D/g,'');A.q=id;if(A.finding)return;
+  if(!id)return toast('Enter an order number.',true);
+  A.finding=true;render();
+  api('adminOrder',{orderId:id}).then(function(r){
+    A.finding=false;if(!S.token||A.order)return;
+    if(!r.ok){render();return toast(/no longer in the sheet/.test(r.error)?'Order '+id+' was not found.':r.error,true)}
+    A.order=r.order;A.q='';history.pushState(1,'');render();
+  });
 }
 function openAdmin(id){
   var o=A.list.filter(function(x){return x.id===id})[0];if(!o)return;
@@ -440,6 +453,7 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('error',function(e){var i=e.target;if(i.tagName!=='IMG')return;if(i.dataset.f&&i.src!==i.dataset.f){i.src=i.dataset.f;delete i.dataset.f}else i.style.visibility='hidden'},true);
 document.addEventListener('submit',function(e){
+  if(e.target.id==='af'){e.preventDefault();var aq=document.getElementById('aq');aq.blur();return findOrder(aq.value)}
   if(e.target.id==='df'){e.preventDefault();return saveDev(document.getElementById('dc').value.trim(),Number(document.getElementById('dn').value))}
   if(e.target.id!=='lf')return;e.preventDefault();
   var b=e.target.querySelector('button'),er=e.target.querySelector('.err');b.disabled=true;er.textContent='';

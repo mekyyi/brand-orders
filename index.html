@@ -62,6 +62,7 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 .thumbs img+img{margin-left:-22px}
 .busy{opacity:.72}
 .pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:12px;background:var(--peach-soft);margin:5px 5px 0 0}
+.pill.b{background:var(--bad);color:#fff}
 .pill.w{background:var(--warn-bg);color:var(--warn)}
 .empty{text-align:center;color:var(--muted);padding:52px 16px}
 .empty h2{font:400 24px var(--display);color:var(--teal);margin:0 0 6px}
@@ -147,7 +148,7 @@ function refresh(){
   return api('list').then(function(r){
     if(!S.token)return;
     if(!r.ok){S.err=r.error;if(!S.loaded)render();else toast(r.error,true);return}
-    S.parts=r.parts.filter(function(p){return p.section==='Other'&&dueToday(p,r)});S.moves=r.moves||[];S.canDev=!!r.deviations;S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
+    S.parts=r.parts.filter(function(p){return p.section==='Other'&&(isFlorist()||p.partial||dueToday(p,r))});S.moves=r.moves||[];S.canDev=!!r.deviations;S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
     if(!S.part)render();
   });
 }
@@ -218,11 +219,13 @@ function confirmMove(id){
     else{toast(r.error,true);render();if(r.changed)refresh()}
   });
 }
+function statusPill(p){return p.status==='Collecting Address'?'':'<span class="pill '+(/cancel|return|refound/i.test(p.status)?'b':'w')+'">'+esc(p.status==='Ordered'?'Address received':p.status)+'</span>'}
+function pendingPill(p){return p.pending?'<span class="pill w">Inventory still picking items</span>':''}
 function row(p){
   var im=uniq(p.items.map(function(i){return i.skuImg||i.img}).filter(Boolean)).slice(0,3),taken=p.openedBy&&!p.mine;
   return'<button class="card'+(taken?' busy':'')+'" data-a="open" data-v="'+esc(p.id)+'" data-s="'+p.section+'"><div class="thumbs">'+im.map(function(u){return pic(u)}).join('')+'</div><div class="grow"><b>'+esc(p.id)+'</b><div class="sub">'+
   (S.q?esc(dayName(p.date)+', '+slotOf(p)+', '+SECTION[p.section]):plural(p.items.length,'item'))+'</div>'+cats([p]).map(function(c){return'<span class="pill">'+c+'</span>'}).join('')+
-  (taken?'<span class="pill w">'+esc(p.openedBy)+' is preparing it</span>':'')+(p.status==='Ordered'?'<span class="pill w">Address received</span>':'')+(p.partial?'<span class="pill w">New items added</span>':'')+'</div></button>'}
+  (taken?'<span class="pill w">'+esc(p.openedBy)+' is preparing it</span>':'')+statusPill(p)+pendingPill(p)+(p.partial?'<span class="pill w">New items added</span>':'')+'</div></button>'}
 function orders(){
   var l=inSlot().slice();
   return head(S.slot,dayName(S.date)+', '+plural(l.length,'order'),1)+'<main class="wrap">'+(l.length?l.map(row).join(''):empty('Slot complete','No orders are waiting here.'))+'</main>';
@@ -231,7 +234,7 @@ function pic(u,z,f){return'<img loading="lazy" src="'+esc(u)+'" alt=""'+(z?' dat
 function order(){
   var p=S.part,g={},k=[];
   p.items.forEach(function(i){if(!g[i.sku]){g[i.sku]=[];k.push(i.sku)}g[i.sku].push(i)});
-  return head('Order '+p.id,SECTION[p.section],1)+'<main class="wrap"><div class="meta"><span>'+esc(dayName(p.date))+'</span><span>'+esc(slotOf(p))+'</span><span>'+esc(p.city)+'</span>'+(isFlorist()&&p.pickedBy?'<span>Picked by '+esc(p.pickedBy)+'</span>':'')+'</div>'+
+  return head('Order '+p.id,SECTION[p.section],1)+'<main class="wrap"><div class="meta"><span>'+esc(dayName(p.date))+'</span><span>'+esc(slotOf(p))+'</span><span>'+esc(p.city)+'</span>'+statusPill(p)+pendingPill(p)+(isFlorist()&&p.pickedBy?'<span>Picked by '+esc(p.pickedBy)+'</span>':'')+'</div>'+
   k.map(function(s){var a=g[s];return'<section class="sku"><div class="top">'+pic(a[0].skuImg,1)+'<div><b>'+esc(a[0].skuName)+'</b><span>'+esc(s)+'</span></div></div>'+
     a.map(function(i){return'<div class="it">'+pic(i.img||i.skuImg,1,i.skuImg)+'<div class="grow"><code>'+esc(i.barcode)+'</code><div>'+esc(i.name)+'</div>'+(i.cat!=='Other'?'<span class="pill">'+i.cat+'</span>':'')+(i.note?'<span class="pill w">'+esc(i.note)+'</span>':'')+'</div><div class="q">&times;'+i.qty+'</div></div>'}).join('')+'</section>'}).join('')+
   devBox(p)+'</main><div class="bar"><div class="wrap"><button class="btn" data-a="done"'+(busy?' disabled':'')+'>'+(busy?'Saving':isFlorist()?'Mark as prepared':'Mark as picked')+'</button></div></div>';

@@ -165,7 +165,9 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.t
 function pool(){return S.parts.filter(function(p){return!S.city||p.city===S.city})}
 function slotOf(p){return p.slot||'No slot'}
 function ids(l){return uniq(l.map(function(p){return p.id})).length}
-function inSlot(){return pool().filter(function(p){return p.date===S.date&&slotOf(p)===S.slot})}
+// Two fixed tabs. A picked order from an earlier day stays under Today, a later one under Tomorrow.
+function tabOf(p){return p.date>S.today?S.tomorrow:S.today}
+function inSlot(){return pool().filter(function(p){return tabOf(p)===S.date&&slotOf(p)===S.slot})}
 function dayName(d){if(d===S.today)return'Today';if(d===S.tomorrow)return'Tomorrow';return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}
 function cats(l){return uniq([].concat.apply([],l.map(function(p){return p.items.map(function(i){return i.cat})}))).filter(function(c){return c!=='Other'}).sort()}
 
@@ -197,13 +199,13 @@ function home(){
   var mv=myMoves().length;
   if(mv)h+='<button class="card chg" data-a="moves"><div class="grow"><b>Slot changes</b><div class="sub">Orders to move to a new slot or day</div></div><div class="num">'+mv+'</div></button>';
   var l=pool();
-  if(!l.length)return h+empty('All done',isFlorist()?'New orders appear here as soon as inventory picks them.':'New orders with flowers appear here automatically.')+'</main>';
-  var days=uniq(l.map(function(p){return p.date})).sort();
-  if(days.indexOf(S.date)<0)S.date=days.indexOf(S.today)>=0?S.today:(days.filter(function(d){return d>S.today})[0]||days[0]);
+  var days=[S.today,S.tomorrow];if(days.indexOf(S.date)<0)S.date=S.today;
   h+='<input id="q" class="search" inputmode="numeric" placeholder="Search order number" aria-label="Search order number" value="'+esc(S.q)+'">';
   if(S.q){var f=l.filter(function(p){return p.id.indexOf(S.q)>=0});return h+(f.length?f.slice(0,40).map(row).join(''):empty('No match','No waiting order has this number.'))+'</main>'}
-  h+='<div class="tabs">'+days.map(function(d){return'<button data-a="date" data-v="'+d+'" aria-pressed="'+(d===S.date)+'">'+dayName(d)+' ('+ids(l.filter(function(p){return p.date===d}))+')</button>'}).join('')+'</div>';
-  var g={};l.filter(function(p){return p.date===S.date}).forEach(function(p){var s=slotOf(p);(g[s]=g[s]||[]).push(p)});
+  h+='<div class="tabs">'+days.map(function(d){return'<button data-a="date" data-v="'+d+'" aria-pressed="'+(d===S.date)+'">'+dayName(d)+' ('+ids(l.filter(function(p){return tabOf(p)===d}))+')</button>'}).join('')+'</div>';
+  var g={},t=l.filter(function(p){return tabOf(p)===S.date});
+  if(!t.length)return h+empty('No orders '+dayName(S.date).toLowerCase(),isFlorist()?'New orders appear here as soon as inventory picks them.':'New orders with flowers appear here automatically.')+'</main>';
+  t.forEach(function(p){var s=slotOf(p);(g[s]=g[s]||[]).push(p)});
   function first(s){return g[s].map(function(p){return p.start||'99'}).sort()[0]}
   h+=Object.keys(g).sort(function(a,b){return first(a)<first(b)?-1:first(a)>first(b)?1:a<b?-1:1}).map(function(s){
     return'<button class="card" data-a="slot" data-v="'+esc(s)+'"><div class="grow"><b>'+esc(s)+'</b><div class="sub">'+(isFlorist()?'Ready to prepare':'Flower arrangements')+'</div></div><div class="num">'+ids(g[s])+'</div></button>'}).join('');
@@ -230,7 +232,7 @@ function pendingPill(p){return p.pending?'<span class="pill w">Inventory still p
 function row(p){
   var im=uniq(p.items.map(function(i){return i.skuImg||i.img}).filter(Boolean)).slice(0,3),taken=p.openedBy&&!p.mine;
   return'<button class="card'+(taken?' busy':'')+'" data-a="open" data-v="'+esc(p.id)+'" data-s="'+p.section+'"><div class="thumbs">'+im.map(function(u){return pic(u)}).join('')+'</div><div class="grow"><b>'+esc(p.id)+'</b><div class="sub">'+
-  (S.q?esc(dayName(p.date)+', '+slotOf(p)+', '+SECTION[p.section]):plural(p.items.length,'item'))+'</div>'+cats([p]).map(function(c){return'<span class="pill">'+c+'</span>'}).join('')+
+  (S.q?esc(dayName(p.date)+', '+slotOf(p)+', '+SECTION[p.section]):(p.date!==S.date?esc(dayName(p.date))+', ':'')+plural(p.items.length,'item'))+'</div>'+cats([p]).map(function(c){return'<span class="pill">'+c+'</span>'}).join('')+
   (taken?'<span class="pill w">'+esc(p.openedBy)+' is preparing it</span>':'')+statusPill(p)+pendingPill(p)+(p.partial?'<span class="pill w">New items added</span>':'')+'</div></button>'}
 function orders(){
   var l=inSlot().slice();

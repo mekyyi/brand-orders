@@ -106,7 +106,7 @@ main.wrap{padding-top:18px;padding-bottom:120px}
 'use strict';
 var app=document.getElementById('app'),mem={};
 var S={token:get('bo_token'),user:JSON.parse(get('bo_user')||'null'),parts:[],date:'',city:'',slot:'',section:'',part:null,q:'',moves:[],showMoves:false,loaded:false,err:''};
-var SECTION={Brand:'Brand, cake & chocolate',Other:'Other products'},timer,beat,busy=false;
+var SECTION={Brand:'Brand, cake & chocolate',Other:'Flower arrangements'},timer,beat,busy=false;
 function get(k){try{return localStorage.getItem(k)||mem[k]||''}catch(e){return mem[k]||''}}
 function set(k,v){mem[k]=v;try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}
 var device=get('bo_device');if(!device){device=Date.now().toString(36)+Math.random().toString(36).slice(2);set('bo_device',device)}
@@ -136,7 +136,7 @@ function refresh(){
   return api('list').then(function(r){
     if(!S.token)return;
     if(!r.ok){S.err=r.error;if(!S.loaded)render();else toast(r.error,true);return}
-    S.parts=r.parts.filter(function(p){return dueToday(p,r)});S.moves=r.moves||[];S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
+    S.parts=r.parts.filter(function(p){return p.section==='Other'&&dueToday(p,r)});S.moves=r.moves||[];S.today=r.today;S.tomorrow=r.tomorrow;S.at=r.at;S.loaded=true;S.err='';
     if(!S.part)render();
   });
 }
@@ -155,7 +155,7 @@ function cats(l){return uniq([].concat.apply([],l.map(function(p){return p.items
 function render(){
   var y=window.scrollY,a=document.activeElement,keep=a&&a.id==='q'?a.selectionStart:null;
   if(!S.token||!S.user)return login();
-  app.innerHTML=S.part?order():S.showMoves?moveList():(S.slot&&(S.section||isFlorist()))?orders():S.slot?sections():home();
+  app.innerHTML=S.part?order():S.showMoves?moveList():S.slot?orders():home();
   if(keep!==null){var i=document.getElementById('q');if(i){i.focus();i.setSelectionRange(keep,keep)}}
   window.scrollTo(0,render.key===key()?y:0);render.key=key();
 }
@@ -179,7 +179,7 @@ function home(){
   var mv=myMoves().length;
   if(mv)h+='<button class="card chg" data-a="moves"><div class="grow"><b>Slot changes</b><div class="sub">Orders to move to a new slot or day</div></div><div class="num">'+mv+'</div></button>';
   var l=pool();
-  if(!l.length)return h+empty('All done',isFlorist()?'New orders appear here as soon as inventory picks them.':'New orders appear here automatically.')+'</main>';
+  if(!l.length)return h+empty('All done',isFlorist()?'New orders appear here as soon as inventory picks them.':'New orders with flowers appear here automatically.')+'</main>';
   var days=uniq(l.map(function(p){return p.date})).sort();
   if(days.indexOf(S.date)<0)S.date=days.indexOf(S.today)>=0?S.today:(days.filter(function(d){return d>S.today})[0]||days[0]);
   h+='<input id="q" class="search" inputmode="numeric" placeholder="Search order number" aria-label="Search order number" value="'+esc(S.q)+'">';
@@ -188,8 +188,7 @@ function home(){
   var g={};l.filter(function(p){return p.date===S.date}).forEach(function(p){var s=slotOf(p);(g[s]=g[s]||[]).push(p)});
   function first(s){return g[s].map(function(p){return p.start||'99'}).sort()[0]}
   h+=Object.keys(g).sort(function(a,b){return first(a)<first(b)?-1:first(a)>first(b)?1:a<b?-1:1}).map(function(s){
-    var b=g[s].filter(function(p){return p.section==='Brand'}).length,o=g[s].length-b;
-    return'<button class="card" data-a="slot" data-v="'+esc(s)+'"><div class="grow"><b>'+esc(s)+'</b><div class="sub">'+(isFlorist()?'Ready to prepare':'Brand '+b+', other '+o)+'</div></div><div class="num">'+ids(g[s])+'</div></button>'}).join('');
+    return'<button class="card" data-a="slot" data-v="'+esc(s)+'"><div class="grow"><b>'+esc(s)+'</b><div class="sub">'+(isFlorist()?'Ready to prepare':'Flower arrangements')+'</div></div><div class="num">'+ids(g[s])+'</div></button>'}).join('');
   return h+'</main>';
 }
 function myMoves(){return S.moves.filter(function(m){return!S.city||m.city===S.city})}
@@ -208,21 +207,14 @@ function confirmMove(id){
     else{toast(r.error,true);render();if(r.changed)refresh()}
   });
 }
-function sections(){
-  var l=inSlot(),h=head(S.slot,dayName(S.date)+', '+plural(ids(l),'order'),1)+'<main class="wrap"><div class="tiles">';
-  ['Brand','Other'].forEach(function(s){
-    var p=l.filter(function(x){return x.section===s}),sub=s==='Brand'?(cats(p).map(function(c){return c+' '+p.filter(function(x){return cats([x]).indexOf(c)>=0}).length}).join(', ')||'Nothing waiting'):(p.length?'Flowers, vases, balloons, packaging':'Nothing waiting');
-    h+='<button class="tile'+(s==='Other'?' alt':'')+'" data-a="section" data-v="'+s+'"'+(p.length?'':' disabled')+'><div class="grow"><div class="t">'+esc(SECTION[s])+'</div><div class="s">'+esc(sub)+'</div></div><div class="num">'+p.length+'</div></button>'});
-  return h+'</div></main>';
-}
 function row(p){
   var im=uniq(p.items.map(function(i){return i.skuImg||i.img}).filter(Boolean)).slice(0,3),taken=p.openedBy&&!p.mine;
   return'<button class="card'+(taken?' busy':'')+'" data-a="open" data-v="'+esc(p.id)+'" data-s="'+p.section+'"><div class="thumbs">'+im.map(function(u){return pic(u)}).join('')+'</div><div class="grow"><b>'+esc(p.id)+'</b><div class="sub">'+
   (S.q?esc(dayName(p.date)+', '+slotOf(p)+', '+SECTION[p.section]):plural(p.items.length,'item'))+'</div>'+cats([p]).map(function(c){return'<span class="pill">'+c+'</span>'}).join('')+
   (taken?'<span class="pill w">'+esc(p.openedBy)+' is preparing it</span>':'')+(p.status==='Ordered'?'<span class="pill w">Address received</span>':'')+(p.partial?'<span class="pill w">New items added</span>':'')+'</div></button>'}
 function orders(){
-  var l=inSlot().filter(function(p){return isFlorist()||p.section===S.section});
-  return head(isFlorist()?S.slot:SECTION[S.section],(isFlorist()?dayName(S.date):S.slot)+', '+plural(l.length,'order'),1)+'<main class="wrap">'+(l.length?l.map(row).join(''):empty('Slot complete','No orders are waiting here.'))+'</main>';
+  var l=inSlot().slice();
+  return head(S.slot,dayName(S.date)+', '+plural(l.length,'order'),1)+'<main class="wrap">'+(l.length?l.map(row).join(''):empty('Slot complete','No orders are waiting here.'))+'</main>';
 }
 function pic(u,z,f){return'<img loading="lazy" src="'+esc(u)+'" alt=""'+(z?' data-z="1"':'')+(f?' data-f="'+esc(f)+'"':'')+'>'}
 function order(){
@@ -274,7 +266,6 @@ document.addEventListener('click',function(e){
     case'moves':S.showMoves=true;history.pushState(1,'');render();break;
     case'moved':confirmMove(v);break;
     case'slot':S.slot=v;history.pushState(1,'');render();break;
-    case'section':S.section=v;history.pushState(1,'');render();break;
     case'open':openOrder(v,b.dataset.s);break;
     case'done':done();break;
   }
